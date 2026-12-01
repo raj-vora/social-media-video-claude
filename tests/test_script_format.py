@@ -1,5 +1,8 @@
 """Tests for the reel-script parser that the voiceover and timing tools share."""
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import sys
 import tempfile
 import unittest

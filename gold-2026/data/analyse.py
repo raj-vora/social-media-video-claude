@@ -25,10 +25,10 @@ HERE = pathlib.Path(__file__).parent
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 OZ = 31.1035
 
-# IBJA 999 rate, Rs per gram, 2 Nov 2026 (sgbanalyzer.com/sgb-price-today, 10:26 am).
-# Update this and re-run before the scripts are locked.
-IBJA_TODAY = 13777
-IBJA_DATE = dt.date(2026, 11, 2)
+# IBJA 999 rate, Rs per gram: Rs 12,512 (AM, Rs 1,25,123 per 10 g on ibjarates.com; the same figure
+# sgbanalyzer.com quotes at 23 Nov 2026, 10:26 am). Update this and re-run before the scripts are locked.
+IBJA_TODAY = 12512
+IBJA_DATE = dt.date(2026, 11, 23)
 
 # Redemption prices (Rs per gram) collected so far. "final" = maturity at 8 years,
 # "early" = premature exit window. Sources in README_methodology.md.

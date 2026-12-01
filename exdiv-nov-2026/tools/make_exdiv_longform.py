@@ -1,6 +1,7 @@
-"""Build the 16:9 ex-dividend long form (scripts/00_longform_exdiv_hindi.md) with the dividend
-series' voice and look (make_longform.py): Parler voiceover per section, footage, chapter cards,
-synced text, and a right-hand panel (payout table, dividend chart or the yield bars).
+"""Build the 16:9 ex-dividend long form (scripts/00_longform_exdiv_hindi.md) with the dividend series' voice and look.
+
+The renderer is src/render/longform_video.py (shared). This file holds only the ex-dividend series'
+data (longform_sections.py) and its panels: the payout table, the dividend chart and the yield bars.
 
 Usage (repo root):
   .venv-tts/bin/python exdiv-nov-2026/tools/make_exdiv_longform.py audio [0 1 2 ...]
@@ -8,55 +9,49 @@ Usage (repo root):
 Output: exdiv-nov-2026/videos/00_longform_exdiv_hindi.mp4 (gitignored); prints YouTube chapters.
 """
 
-import argparse
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import csv
-import json
-import re
-import subprocess
 import sys
 from pathlib import Path
+
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 REPO = PROJECT.parent
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(REPO / "dividend-income-2026" / "tools"))
+sys.path[:0] = [str(HERE), str(REPO / "dividend-income-2026" / "tools")]
 import build_short as B  # noqa: E402
-import make_longform as ML  # noqa: E402
+import longform_video as LV  # noqa: E402
 from longform_sections import SECTIONS  # noqa: E402
 from make_exdiv import CHART_TITLE, cash_series  # noqa: E402
+import languages as LG  # noqa: E402
 
-from PIL import Image, ImageDraw  # noqa: E402
+PW, PH = LV.PANEL_SIZE
+FPS = LV.FPS
+CHART_AT = 2.4
 
-SCRIPT = PROJECT / "scripts" / "00_longform_exdiv_hindi.md"
-VO = PROJECT / "assets" / "voiceover" / "longform"
-WORK = REPO / ".cache" / "exdiv_build" / "longform"
-OUT = PROJECT / "videos"
-W, H, FPS, GAP = ML.W, ML.H, ML.FPS, ML.GAP
-PW, PH = 1000, 640
-
-
-def sections():
-    s = SCRIPT.read_text(encoding="utf-8")
-    return [(t, title, " ".join(vo.split()))
-            for t, title, vo in re.findall(r"^### \[(.*?)\] (.*?)\n\*\*VO:\*\* \"(.*?)\"\n", s, re.M | re.S)]
+CFG = LV.Series(
+    name="exdiv_nov_2026",
+    script=PROJECT / "scripts" / "00_longform_exdiv_hindi.md",
+    sections=SECTIONS,
+    lang_dir=PROJECT / "assets" / "voiceover" / "longform",
+    work=REPO / ".cache" / "exdiv_build" / "longform",
+    out_dir=PROJECT / "videos",
+    final_name="00_longform_exdiv_hindi.mp4",
+    voice_params=LG.voice_params("hi"),
+    tempo=1.1,
+    footage=B.ASSETS / "videos",  # the dividend footage pool
+    dim=0.25,
+    text_after_card=True,  # text waits for the chapter card to clear
+    footer="Not investment advice | Pre-tax | Past is not future",
+)
 
 
 def table_rows():
     with open(PROJECT / "data" / "exdiv_table.csv", newline="") as f:
         return list(csv.DictReader(f))
-
-
-def audio(ks):
-    from timing import build_text  # puts the voiceover package on sys.path
-    from generate_voiceovers import DEFAULT_VOICES, VOICES
-    params = VOICES[DEFAULT_VOICES["hindi"]][2]
-    secs = sections()
-    (VO / "takes").mkdir(parents=True, exist_ok=True)
-    for k in ks:
-        meta = build_text(secs[k][2], params, 1.1, VO / "takes", VO / f"L{k}.wav")
-        (VO / f"L{k}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"L{k} {secs[k][1]}: {meta['duration']:.1f}s, {len(meta['sentences'])} sentences", flush=True)
 
 
 # ------------------------------------------------------------------ panels
@@ -113,128 +108,27 @@ def yields_frames(stdin, seconds):
         stdin.write(img.tobytes())
 
 
-def panel_fn(panel):
+def panel_for(sec, meta=None):
+    """(frames_fn, delay): the chart appears after the chapter card, or 0.6 s in when a chapter has no card."""
+    panel = sec.get("panel")
     if not panel:
         return None
+    delay = CHART_AT if sec.get("card") else 0.6
     if panel[0] == "table":
-        return lambda stdin, secs: table_frames(panel[1], stdin, secs)
+        return (lambda stdin, secs: table_frames(panel[1], stdin, secs), delay)
     if panel[0] == "yields":
-        return yields_frames
+        return (yields_frames, delay)
     series = cash_series(panel[1])
     first = min(y for y, v in series.items() if v > 0)
     series = {y: v for y, v in series.items() if y >= first}
-    return lambda stdin, secs: B.chart_frames(series, stdin, secs, CHART_TITLE)
+    return (lambda stdin, secs: B.chart_frames(series, stdin, secs, CHART_TITLE), delay)
 
 
-# ------------------------------------------------------------------ video
-def render_section(k, force):
-    sec = SECTIONS[k]
-    dest = WORK / f"sec_{k:02d}.mp4"
-    meta = json.loads((VO / f"L{k}.json").read_text(encoding="utf-8"))
-    dur = meta["duration"] + GAP
-    if dest.exists() and not force:
-        return dest, dur
-    work = WORK / f"s{k:02d}"
-    work.mkdir(parents=True, exist_ok=True)
-    clips = [ML.norm_wide(c) for c in sec["clips"]]
-    listing, total, i = work / "bg.txt", 0.0, 0
-    with open(listing, "w") as f:
-        while total < dur + 1:
-            c = clips[i % len(clips)]
-            f.write(f"file '{c}'\n")
-            total += min(16.0, B.duration(c))
-            i += 1
-    inputs = ["-f", "concat", "-safe", "0", "-i", listing, "-i", VO / f"L{k}.wav"]
-    chain = [f"[0:v]trim=duration={dur:.3f},setpts=PTS-STARTPTS,fps={FPS},drawbox=x=0:y=0:w=1920:h=1080:color=black@0.25:t=fill[bg]"]
-    last, idx = "bg", 2
-
-    def add(png, x, y, fade_in=None, fade_out=None):
-        nonlocal last, idx
-        inputs.extend(["-loop", "1", "-i", png])
-        f = "format=rgba"
-        if fade_in is not None:
-            f += f",fade=in:st={fade_in:.2f}:d=0.3:alpha=1"
-        if fade_out is not None:
-            f += f",fade=out:st={fade_out:.2f}:d=0.3:alpha=1"
-        chain.append(f"[{idx}:v]{f}[o{idx}]")
-        chain.append(f"[{last}][o{idx}]overlay={x}:{y}[v{idx}]")
-        last, idx = f"v{idx}", idx + 1
-
-    if sec["card"]:
-        ML.card_png(sec["card"][0], sec["card"][1], work / "card.png")
-        add(work / "card.png", 0, 0, fade_in=0.15, fade_out=2.0)
-    starts = [B.line_start(meta, g[0], g[2]) for g in sec["groups"]]
-    if sec["card"]:  # text waits for the chapter card to clear
-        starts = [max(s, 2.35) for s in starts]
-    for n, (g, start) in enumerate(zip(sec["groups"], starts)):
-        end = starts[n + 1] if n + 1 < len(starts) else None
-        png = work / f"g{n}.png"
-        ML.group_png(g[1], png)
-        add(png, 60, 250, fade_in=start, fade_out=(end - 0.25) if end else None)
-    add(WORK / "footer.png", 0, 1000)
-    panel = panel_fn(sec["panel"])
-    if panel:
-        inputs.extend(["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{PW}x{PH}", "-r", str(FPS), "-i", "-"])
-        chain.append(f"[{idx}:v]format=rgba[chart]")
-        chain.append(f"[{last}][chart]overlay=880:260[vc]")
-        last = "vc"
-    cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(chain), "-map", f"[{last}]", "-map", "1:a",
-           "-af", f"apad=pad_dur={GAP}", "-t", f"{dur:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", str(dest)]
-    cmd = [str(c) for c in cmd]
-    if panel:
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-        try:
-            ML.delayed(panel, ML.CHART_AT if sec["card"] else 0.6)(proc.stdin, dur)
-        except BrokenPipeError:
-            pass
-        proc.stdin.close()
-        if proc.wait():
-            raise SystemExit(f"ffmpeg failed for section {k}")
-    else:
-        subprocess.run(cmd, check=True)
-    return dest, dur
-
-
-def video(only, force):
-    WORK.mkdir(parents=True, exist_ok=True)
-    ML.footer_wide(WORK / "footer.png")
-    secs = sections()
-    assert len(secs) == len(SECTIONS), f"script has {len(secs)} sections, longform_sections.py {len(SECTIONS)}"
-    parts, starts, t = [], [], 0.0
-    for k in range(len(SECTIONS)):
-        if only is not None and k != only:
-            continue
-        path, _ = render_section(k, force)
-        parts.append(path)
-        starts.append((t, secs[k][1]))
-        t += B.duration(path)
-        print(f"  section {k} {secs[k][1]}  {B.duration(path):.1f}s", flush=True)
-    if only is not None:
-        return
-    OUT.mkdir(parents=True, exist_ok=True)
-    listing = WORK / "concat.txt"
-    listing.write_text("".join(f"file '{p}'\n" for p in parts))
-    joined, final = WORK / "joined.mp4", OUT / "00_longform_exdiv_hindi.mp4"
-    B.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", 0, "-i", listing, "-c", "copy", joined])
-    B.run(["ffmpeg", "-v", "error", "-y", "-i", joined, "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=9",
-           "-c:a", "aac", "-b:a", "160k", "-ar", 44100, final])
-    print(f"\n{final}  {B.duration(final) / 60:.1f} min\nChapters:")
-    for s, title in starts:
-        print(f"{int(s // 60)}:{int(s % 60):02d} {title}")
+CFG.panel_for = panel_for
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["audio", "video"])
-    ap.add_argument("sections", nargs="*", type=int)
-    ap.add_argument("--only", type=int)
-    ap.add_argument("--force", action="store_true")
-    args = ap.parse_args()
-    if args.mode == "audio":
-        audio(args.sections or range(len(SECTIONS)))
-    else:
-        video(args.only, args.force)
+    LV.main(CFG)
 
 
 if __name__ == "__main__":

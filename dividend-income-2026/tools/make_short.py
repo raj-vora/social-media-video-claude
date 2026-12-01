@@ -7,6 +7,9 @@ Output: videos/s30/<short>_<letter>.mp4; audio and timing in
 assets/voiceover/hindi/s30/<short>_<letter>/; the script as scripts/youtube/s30/<short>_<letter>.md
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import argparse
 import csv
 import json
@@ -20,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import build_short as B  # noqa: E402
 from short_scripts import CTA, SCRIPTS  # noqa: E402
 from timing import build_text, sentences_of  # noqa: E402
-from generate_voiceovers import DEFAULT_VOICES, VOICES  # noqa: E402
+import languages as LG  # noqa: E402
 
 END_SENTENCE = "ये इन्वेस्टमेंट एडवाइस नहीं है।"
 END_LINES = [("NOT INVESTMENT ADVICE", 0.1), ("DIVIDENDS ARE NOT GUARANTEED", 0.6), ("DIVIDENDS ARE TAXED", 1.1),
@@ -77,7 +80,7 @@ def build(short, letter, force, md_only):
     series = {int(k): v for k, v in row["fy_divs"].items() if 2017 <= int(k) <= 2026}
     first = min(k for k, v in series.items() if v > 0)
     series = {k: v for k, v in series.items() if k >= first}
-    params = VOICES[DEFAULT_VOICES["hindi"]][2]
+    params = LG.voice_params("hi")
     vo = B.ASSETS / "voiceover" / "hindi" / "s30" / f"{short}_{letter}"
     work = B.WORK / "s30" / f"{short}_{letter}"
     (vo / "takes").mkdir(parents=True, exist_ok=True)

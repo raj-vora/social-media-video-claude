@@ -1,0 +1,48 @@
+# src
+
+Shared code that every series uses. Series folders (`dividend-income-2026/`, `exdiv-nov-2026/`, `gold-2026/`,
+`invit-analysis-2026/`) keep only their scripts, data, config JSON and thin entry points. Shared modules never import
+from a series folder.
+
+**Rule: values live in config, not code.** Speakers, tempos, footers, labels, figures, footage picks and caption
+templates go in `config/*.json` (shared) or the series' `data/**/*.json` (per series). A new stock, language or video
+should need a JSON or Markdown edit, not a Python edit. JSON is gitignored by default; config folders are
+re-included in `.gitignore`, so add a negation line when you create a new one.
+
+| Path | What it is | Used by |
+|---|---|---|
+| `config/languages.json` | Per language (hi, en, mr, gu): long name, Parler speaker, tempo, voice text path, long-form footer, spoken "not advice" and "follow" lines. | everything below, through `voice/languages.py` |
+| `voice/languages.py` | Reads `languages.json`: `get`, `speaker`, `tempo`, `name`, `code`, `voice_params`, `footer`, `table(**overrides)`. CLI: `languages.py speaker gu`. | all voice and render tools, shell runners |
+| `voice/parler_worker.py` | The Parler take loop (CPU fp32 or GPU split fp16), lock files, atomic writes, `--limit` exit 3. `plan_jobs()` + `run()`. | `longform_voice.py`, `exdiv-nov-2026/tools/take_worker.py` |
+| `voice/longform_voice.py`, `voice/run_longform_voice.sh` | Voice any long-form script with CPU + GPU workers and a watchdog, then assemble section wavs. | all long forms |
+| `voice/asr_longform.py` | Whisper check of every take of a long-form script. | all long forms |
+| `voice/timing.py` | Sentence-level voicing and timing (`build_text`, `sentences_of`, `FIXED_TAKES`). | every renderer |
+| `voice/tts_engines.py`, `voice/script_format.py` | TTS engines + sentence cache; the `### [m:ss–m:ss]` / `**VO:**` script parser. | every voice tool |
+| `render/longform_video.py` | The 16:9 long-form renderer (`Series` config, footage, cards, text groups, panels, footer, join, loudness). | all long forms |
+| `render/longform_spec.py` | Builds a `Series` from JSON specs (no per-video Python). Start new long-form series here. | `gold-2026/tools/make_gold_longform.py` |
+| `render/longform_queue.sh` | Voice, Whisper-check and render several long-form stems in a row. | gold long forms |
+| `render/common.py` | Fonts (Latin + Devanagari/Gujarati runs), colours, `run`, `duration`, text wrapping, chart frames. | every renderer |
+| `render/thumbnails.py` | Thumbnail and cover drawing helpers. | series thumbnail scripts |
+| `render/numfmt.py` | Indian digit grouping (`indian(106725)` → `1,06,725`), `trim()`. Standard library only. | captions |
+| `marketdata/marketdata.py` | Yahoo Finance chart API: retries on rate limits (429, 5xx), a polite gap between calls, raw-JSON caching. | the four data fetchers |
+| `publish/` | Posting to Facebook, Instagram and YouTube; accounts in `accounts.json` (see `publish/README.md`). Cron runs these by path. | cron, posting |
+
+## How a series tool finds src
+
+Scripts add `src/voice` and `src/render` to `sys.path` at the top:
+
+```python
+REPO = next(p for p in Path(__file__).resolve().parents if (p / "src").is_dir())
+sys.path[:0] = [str(REPO / "src" / "voice"), str(REPO / "src" / "render")]
+```
+
+## Still series-specific (by design or not yet moved)
+- `dividend-income-2026/tools/build_short.py` holds the 9:16 drawing helpers (`norm_clip`, colours, banner) that the
+  deep dives, exdiv shorts and recap import as `B`. Its generic parts belong in `render/common.py`; move them with
+  their importers.
+- The dividend top-10, exdiv and recap long forms keep Python section files (custom yield panels, payout tables,
+  keyword-timed overlays). Move them to `longform_spec.py` when it gains those panel types.
+- `invit-analysis-2026/voiceover/generate_voiceovers.py`, `ab_voice.py`, `mention_times.py`: the InvIT reel and
+  A/B pipeline (Windows, CapCut). Nothing shared imports them any more.
+
+Testing is listed in `TODO.md`.

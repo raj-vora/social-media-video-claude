@@ -1,0 +1,27 @@
+{
+ "_notes": [
+  "One entry per video language, read by src/voice/languages.py. Every tool takes its speaker, tempo and folder names from here.",
+  "name: the long name used in script and voice folder names (02_longform_dividend_vs_fd_hindi.md, assets/voiceover/hindi/).",
+  "speaker: the Indic Parler speaker. The sentence cache key depends on it, so changing it re-voices everything.",
+  "tempo: the uniform speed-up after the takes are joined. Yash speaks ~1.5x slower than Aman, so Gujarati is 1.4.",
+  "text_lang: the voice text path for new scripts (timing.sentences_of). Legacy shorts keep the 'hindi' path.",
+  "footer: the on-screen disclaimer line for long forms. not_advice / follow: the spoken closing lines of the shorts.",
+  "badge_color: RGB of the language badge on covers (make_dd_covers.py)."
+ ],
+ "hi": {"name": "hindi", "speaker": "Aman", "tempo": 1.1, "text_lang": "hi",
+        "footer": "शिक्षा के लिए, निवेश सलाह नहीं | बाज़ार जोखिम के अधीन",
+        "not_advice": "ये इन्वेस्टमेंट एडवाइस नहीं है।", "follow": "ऐसे और अपडेट्स के लिए, फॉलो कीजिए।",
+        "badge_color": [255, 214, 64]},
+ "en": {"name": "english", "speaker": "Thoma", "tempo": 1.1, "text_lang": "en",
+        "footer": "Educational, not investment advice | Subject to market risk",
+        "not_advice": "This is not investment advice.", "follow": "Follow for more updates like this.",
+        "badge_color": [230, 230, 235]},
+ "mr": {"name": "marathi", "speaker": "Sanjay", "tempo": 1.1, "text_lang": "mr",
+        "footer": "माहितीसाठी, गुंतवणुकीचा सल्ला नाही | बाजार जोखमीच्या अधीन",
+        "not_advice": "हा गुंतवणुकीचा सल्ला नाही.", "follow": "अशाच अपडेट्ससाठी, फॉलो करा.",
+        "badge_color": [120, 230, 150]},
+ "gu": {"name": "gujarati", "speaker": "Yash", "tempo": 1.4, "text_lang": "gu",
+        "footer": "માહિતી માટે, રોકાણની સલાહ નથી | બજાર જોખમને આધીન",
+        "not_advice": "આ રોકાણની સલાહ નથી.", "follow": "આવા વધુ અપડેટ્સ માટે, ફોલો કરો.",
+        "badge_color": [110, 210, 255]}
+}

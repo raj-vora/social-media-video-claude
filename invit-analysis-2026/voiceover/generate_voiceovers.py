@@ -26,6 +26,9 @@ Usage (from repo root):
   .venv-tts/Scripts/python invit-analysis-2026/voiceover/generate_voiceovers.py       [--voice-en en_parler_raghav] [--voice-hi hi_parler_aman] [--tempo 1.1] [--only 01_indus] [--force] [--project dividend-income-2026]
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import argparse
 import json
 import subprocess

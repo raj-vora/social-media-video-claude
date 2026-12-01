@@ -11,6 +11,9 @@ With no ids, every version in exdiv_scripts.ORDER; "week2" / "trusts" mean ORDER
 scripts as exdiv-nov-2026/scripts/<short>_<letter>.md
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import argparse
 import csv
 import json
@@ -26,7 +29,7 @@ import build_short as B  # noqa: E402
 from exdiv_scripts import CTA, FOLLOW, ORDER, ORDER_SIX, ORDER_TRUSTS, ORDER_WEEK2, SHORTS  # noqa: E402
 from make_short import END_LINES, END_SENTENCE, END_TAIL, item_sentences, line_time  # noqa: E402
 from timing import build_text  # noqa: E402
-from generate_voiceovers import DEFAULT_VOICES, VOICES  # noqa: E402
+import languages as LG  # noqa: E402
 
 from PIL import Image, ImageDraw  # noqa: E402
 
@@ -82,11 +85,24 @@ def chart_series(chart):
     return {y: v for y, v in series.items() if last is None or y <= last}
 
 
-def voice(short, letter):
-    script = SHORTS[short][letter]
+def voice_params(script):
     # Indic Parler picks the language from the script; the speaker sets the voice (Yash: Gujarati,
     # Sanjay: Marathi, both from the model card's recommended list)
-    params = {"speaker": script["speaker"]} if "speaker" in script else VOICES[DEFAULT_VOICES["hindi"]][2]
+    return {"speaker": script["speaker"]} if "speaker" in script else LG.voice_params("hi")
+
+
+def voice_items(shorts):
+    """(sentences, Parler params) for every segment of every version of the given shorts, for take_worker.py."""
+    from timing import sentences_of
+    for short in shorts:
+        for script in SHORTS[short].values():
+            for name, sentences, *_ in all_segs(script):
+                yield sentences_of(" ".join(sentences)), voice_params(script)
+
+
+def voice(short, letter):
+    script = SHORTS[short][letter]
+    params = voice_params(script)
     vo = VO / f"{short}_{letter}"
     (vo / "takes").mkdir(parents=True, exist_ok=True)
     timings = {}

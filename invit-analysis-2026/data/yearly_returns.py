@@ -20,24 +20,22 @@ Usage: python invit-analysis-2026/data/yearly_returns.py [--json]
 
 import datetime as dt
 import json
+import pathlib
 import sys
-import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src" / "marketdata"))
+import marketdata as MD  # shared Yahoo fetcher with retries (src/marketdata/marketdata.py)
 from collections import defaultdict
 
 TICKERS = ["INDUSINVIT.BO", "PGINVIT.NS", "IRBINVIT.NS", "ROADSTAR.BO", "INDIGRID.NS"]
 LAST_YEAR = 2025
 MAX_GAP_DAYS = 30
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{}"
-       "?period1=1483228800&period2={}&interval=1d&events=div")
-UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
 
 
 def fetch(ticker):
     end = int(dt.datetime(LAST_YEAR + 1, 1, 15, tzinfo=IST).timestamp())
-    req = urllib.request.Request(URL.format(ticker, end), headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)["chart"]["result"][0]
+    return MD.result(MD.chart_json(ticker, 1483228800, end, events="div"))
 
 
 def yearly(result):

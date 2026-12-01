@@ -11,6 +11,9 @@ unless HOOK_CUTS says otherwise).
 Usage (repo root): .venv-tts/bin/python dividend-income-2026/tools/build_cut.py [01_coal] [--hooks 1,2,3,4,5] [--force]
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import argparse
 import csv
 import json

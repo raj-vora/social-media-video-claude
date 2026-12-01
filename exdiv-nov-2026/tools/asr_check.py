@@ -5,6 +5,9 @@ names or numbers before publishing.
 Usage (repo root): .venv-tts/bin/python exdiv-nov-2026/tools/asr_check.py 01_sanofi_A [02_nov6_list_A ...]
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import json
 import os
 import subprocess

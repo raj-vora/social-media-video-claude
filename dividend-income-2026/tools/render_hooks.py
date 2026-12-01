@@ -8,6 +8,9 @@ Usage (repo root): .venv-tts/bin/python dividend-income-2026/tools/render_hooks.
 Run one short per process: the CPU Parler run grows to ~7 GB over a few dozen sentences.
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import argparse
 import json
 import re

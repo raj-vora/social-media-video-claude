@@ -14,10 +14,10 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+if str(ROOT / "src" / "marketdata") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src" / "marketdata"))
+import marketdata as MD  # shared Yahoo fetcher with retries (src/marketdata/marketdata.py)
 CACHE = ROOT / ".cache" / "yahoo"
-URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{}"
-       "?period1={}&period2={}&interval=1d&events=div%7Csplit")
-UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
 START = dt.datetime(2008, 1, 1, tzinfo=dt.timezone.utc)
 TICKERS = [
     "GC=F",          # COMEX gold futures, USD/oz (continuous front month)
@@ -32,11 +32,7 @@ TICKERS = [
 
 
 def fetch(ticker):
-    end = int(time.time())
-    req = urllib.request.Request(URL.format(urllib.parse.quote(ticker), int(START.timestamp()), end),
-                                 headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return MD.chart_json(ticker, START, events="div|split")
 
 
 def main():

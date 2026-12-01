@@ -22,6 +22,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).parent))
+# generic helpers live in src/render/common.py (shared by all series)
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path.insert(0, str(_REPO / "src" / "render"))
+from common import (BOLD, REG, ACCENT, WHITE, DIM, GREEN, LEAD, run, duration, font, wrap,  # noqa: E402
+                    chart_frames, line_start)
 from overlays import CTA, OVERLAYS  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -31,10 +37,6 @@ OUT = PROJECT / "videos"
 WORK = REPO / ".cache" / "dividend_build"
 W, H, FPS = 1080, 1920, 30
 GAP = 0.25  # silence after each section, as generate_voiceovers.MIN_GAP
-BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-ACCENT, WHITE, DIM, GREEN = (255, 214, 64), (255, 255, 255), (205, 210, 220), (120, 230, 150)
-LEAD = 0.25  # seconds a line appears before the narrator's word
 
 # footage pool per short (the euro-coin and dollar-note clips were dropped as not Indian); hook i uses pool[i % len], who/risk use the first two,
 # the proof section the last (money / finance b-roll behind the chart).
@@ -55,30 +57,12 @@ SYMBOLS = {"01_coal_india": "COALINDIA", "02_rec": "RECLTD", "03_pfc": "PFC", "0
            "10_hero_motocorp": "HEROMOTOCO"}
 
 
-def run(cmd, **kw):
-    subprocess.run([str(c) for c in cmd], check=True, **kw)
 
 
-def duration(path):
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
-                         capture_output=True, text=True, check=True)
-    return float(out.stdout)
 
 
-def font(size, bold=True):
-    return ImageFont.truetype(BOLD if bold else REG, size)
 
 
-def wrap(draw, text, fnt, width):
-    lines, line = [], ""
-    for word in text.split():
-        trial = f"{line} {word}".strip()
-        if draw.textlength(trial, font=fnt) <= width or not line:
-            line = trial
-        else:
-            lines.append(line)
-            line = word
-    return lines + [line]
 
 
 def text_png(text, dest, size, color, width=940):
@@ -119,34 +103,6 @@ def footer_png(dest):
     img.save(dest)
 
 
-def chart_frames(series, dest_stdin, seconds, title="Dividend per share (₹), by fiscal year"):
-    """Animated dividend-per-share bars, written as raw RGBA frames to ffmpeg's stdin."""
-    cw, ch = 1000, 640
-    years = list(series)
-    top = max(series.values()) * 1.15
-    n = int(seconds * FPS)
-    for f in range(n):
-        t = min(1.0, f / (FPS * 2.2))
-        grow = 1 - (1 - t) ** 3
-        img = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        d.rounded_rectangle((0, 0, cw, ch), 36, fill=(8, 12, 22, 200))
-        d.text((40, 24), title, font=font(34), fill=WHITE)
-        base, plot_h = ch - 80, ch - 200
-        bw = (cw - 80) / len(years)
-        for i, y in enumerate(years):
-            v = series[y]
-            hgt = plot_h * v / top * grow
-            x0 = 40 + i * bw + bw * 0.14
-            last = i == len(years) - 1
-            cx = x0 + bw * 0.36
-            if v > 0:
-                d.rounded_rectangle((x0, base - hgt, x0 + bw * 0.72, base), 8, fill=ACCENT if last else (90, 160, 255))
-            d.text((cx, base + 8), f"'{str(y)[2:]}", font=font(30, False), fill=DIM, anchor="ma")
-            if grow > 0.9:
-                label = "none" if v == 0 else f"{v:.0f}" if v >= 100 else f"{v:.1f}"
-                d.text((cx, base - hgt - 6), label, font=font(27), fill=WHITE if v else DIM, anchor="ms")
-        dest_stdin.write(img.tobytes())
 
 
 def norm_clip(name, seconds):
@@ -194,15 +150,6 @@ def render_segment(dest, clip, audio, texts, banner, footer, series, shade=0.0, 
         subprocess.run(cmd, check=True)
 
 
-def line_start(timing, sentence, keyword):
-    """When a line appears: the sentence start, or the keyword's estimated moment inside it."""
-    s = timing["sentences"][sentence]
-    if not keyword:
-        return max(0.1, s["start"] - 0.05)
-    pos = s["text"].find(keyword)
-    if pos < 0:
-        raise SystemExit(f"keyword {keyword!r} not in sentence {sentence}: {s['text']}")
-    return max(0.1, s["start"] + pos / len(s["text"]) * (s["end"] - s["start"]) - LEAD)
 
 
 def build(stem, hooks, force):

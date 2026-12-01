@@ -8,6 +8,9 @@ Usage (from repo root):
   .venv-tts/Scripts/python invit-analysis-2026/voiceover/voice_samples.py [--script 05_indigrid] [--engines edge,piper,kokoro,parler]
 """
 
+import pathlib as _pl, sys as _sys
+_REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
+_sys.path[:0] = [str(_REPO / "src" / "voice"), str(_REPO / "src" / "render")]  # shared modules, see src/README.md
 import argparse
 import html
 import subprocess
