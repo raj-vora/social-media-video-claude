@@ -40,7 +40,7 @@ flowchart LR
 ## Engineering notes
 
 - **Pure logic is separated from side effects.** The script parser
-  (`invit-analysis-2026/voiceover/script_format.py`) has no TTS dependency, so it is
+  (`src/voice/script_format.py`) has no TTS dependency, so it is
   tested on its own and reused by the timing and voiceover tools. The return maths
   (`invit-analysis-2026/data/yearly_returns.py`) takes parsed API payloads, so it is tested
   without network access.
