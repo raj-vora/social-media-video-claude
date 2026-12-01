@@ -19,14 +19,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
 # generic helpers live in src/render/common.py (shared by all series)
 import pathlib as _pl, sys as _sys
 _REPO = next(p for p in _pl.Path(__file__).resolve().parents if (p / "src").is_dir())
 _sys.path.insert(0, str(_REPO / "src" / "render"))
-from common import (BOLD, REG, ACCENT, WHITE, DIM, GREEN, LEAD, run, duration, font, wrap,  # noqa: E402
+from common import (BOLD, REG, ACCENT, WHITE, DIM, GREEN, LEAD, run, duration, font, wrap,  # noqa: E402,F401 (re-exported as B.*)
                     chart_frames, line_start)
 from overlays import CTA, OVERLAYS  # noqa: E402
 

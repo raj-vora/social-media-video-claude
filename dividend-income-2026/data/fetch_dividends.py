@@ -10,7 +10,6 @@ import json
 import pathlib
 import sys
 import time
-import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT / "src" / "marketdata") not in sys.path:
