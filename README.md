@@ -27,13 +27,40 @@ flowchart LR
     E --> U[Publishing<br/>Instagram and YouTube]
 ```
 
+## Shared core
+
+Every series runs through the same modules in [`src/`](src/README.md). A series folder holds its scripts, its data
+and the JSON the shared tools read, plus thin `make_*.py` wrappers that pass a config path to `src/`.
+
+```mermaid
+flowchart LR
+    L[config/languages.json<br/>speaker, tempo, footer per language] --> W
+    J[series JSON<br/>long-form specs, deep-dive stocks/topics] --> R
+    S[scripts<br/>### sections, VO, on-screen text] --> W[voice/take_worker.py<br/>+ parler_worker.py]
+    W --> C[(sentence cache)]
+    C --> R[render/<br/>longform_spec.py, deep_dive.py, shorts.py]
+    P[series plugin<br/>custom panels] --> R
+    R --> M[MP4<br/>16:9 long forms, 9:16 shorts]
+```
+
+- **One language table.** Hindi, English, Marathi and Gujarati differ only in `src/config/languages.json` (speaker,
+  tempo, folder name, text path, footer). No script keeps its own copy.
+- **One take worker.** `voice/parler_worker.py` renders missing TTS sentences on the CPU or on a small GPU (text
+  encoder on the CPU, decoder in fp16 on the GPU), claiming each with a lock file so several workers can share the
+  cache. `voice/take_worker.py` plans the work for any script, short or deep dive.
+- **Long forms from JSON.** `render/longform_spec.py` turns a series settings file and one spec per video (chapter
+  cards, footage, charts, on-screen text) into a render config for `render/longform_video.py`. A series that needs a
+  custom chart adds a small plugin module instead of its own renderer.
+- **Shorts and deep dives.** `render/shorts.py` holds the 9:16 building blocks; `render/deep_dive.py` renders
+  four-panel deep dives from a stocks or topics JSON.
+
 ## Output paths
 
 - **Scene, then render (default).** `build_scene.js` writes a reel as a scene: a plain
   JSON description of its clips, overlays and voiceover. `render_scene.py` renders it with
   ffmpeg. The format is in [`invit-analysis-2026/render/SCENE.md`](invit-analysis-2026/render/SCENE.md).
-- **Dividend and ex-dividend.** These series render directly with ffmpeg from their own
-  `tools/` scripts.
+- **Dividend, ex-dividend and gold.** These series render directly with ffmpeg through the shared
+  `src/render` modules, driven by each series' JSON.
 - **CapCut (legacy).** The earlier InvIT builders wrote CapCut projects for hand edits.
   Those scripts are kept for reference; the scene path replaces them.
 
@@ -52,7 +79,9 @@ flowchart LR
   unless forced.
 - **Platform identifiers are not stored.** The draft builder generates its device
   fingerprint per machine instead of writing one into the repository.
-- **Configuration comes from the environment.** No paths are hard-coded; see the table below.
+- **Values live in config, not code.** Speakers, tempos, footers, labels, figures and footage picks are JSON, so a
+  new language, stock or video is a data edit. Machine-specific settings come from the environment; see the table
+  below.
 - **Secrets stay out of the repository.** Credentials are read from a git-ignored
   `.secrets/` folder at run time.
 
@@ -60,10 +89,11 @@ flowchart LR
 
 | Path | Contents |
 |---|---|
+| `src/` | The shared core: voice (TTS, take worker, timing, script parser), render (long forms, shorts, deep dives, thumbnails), market data, publishing, config |
 | `invit-analysis-2026/` | Explainers on InvITs: return data, charts, voiceover, CapCut drafts, publishing helpers |
 | `dividend-income-2026/` | Short and long-form dividend-stock videos: data scripts, footage fetching, overlays, thumbnails |
 | `exdiv-nov-2026/` | Ex-dividend shorts and a long-form video: ex-date data, ASR check, thumbnails |
-| `gold-2026/` | Gold and Sovereign Gold Bond price analysis and fetching |
+| `gold-2026/` | Gold and Sovereign Gold Bond price analysis and fetching, long-form and deep-dive wrappers |
 | `invit-analysis-2026/render/` | Scene format, scene builder and renderer (no CapCut) |
 | `tests/` | Unit tests: the script parser and return maths (Python), the timing, overlay and scene helpers (`tests/js`, Node) |
 | `pyproject.toml` | `ruff` and `mypy` configuration |
@@ -101,10 +131,10 @@ The full pipeline runs on Windows, because it drives PowerPoint. The scene rende
   | `FFPROBE` | probe scripts (optional) | path to `ffprobe` if it is not on `PATH` |
   | `CAPCUT_DEVICE_ID`, `CAPCUT_DISK_ID`, `CAPCUT_MAC_ID` | draft builder (optional) | fixed values for reproducible drafts |
   | `PIXABAY_API_KEY` | `fetch_footage.py` (optional) | your Pixabay key |
-  | `VIDS_BASE_URL` | `publish/host_video.py` (optional) | HTTPS base of your own video host |
+  | `VIDS_BASE_URL` | `src/publish/host_video.py` (optional) | HTTPS base of your own video host |
 
 - **Publishing credentials** (Meta and YouTube OAuth) go in a git-ignored `.secrets/`
-  folder. `publish/post_reel.py` describes the files it reads.
+  folder. `src/publish/post_reel.py` describes the files it reads.
 
 The reel-definition file and per-series script modules hold each series' content. They
 are not included, so the builders will not run out of the box. Write your own, following
