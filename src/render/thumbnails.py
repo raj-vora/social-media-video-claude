@@ -20,11 +20,11 @@ from PIL import Image, ImageEnhance, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import build_short as B  # noqa: E402
+import shorts as B  # noqa: E402  (src/render/shorts.py)
 
 ACCENT, WHITE, GREEN, RED = B.ACCENT, B.WHITE, B.GREEN, (255, 120, 110)
-FOOTAGE = B.ASSETS / "videos"
-BG_WORK = B.WORK / "thumb_bg.png"
+FOOTAGE = B.FOOTAGE
+BG_WORK = B.THUMB_BG
 
 
 def frame(clip, w, h, t=2, footage=FOOTAGE):

@@ -1,0 +1,12 @@
+{
+ "_notes": [
+  "Values every series shares, read by src/render/defaults.py. Paths are relative to the repo root.",
+  "footage: the Pixabay clip pool (category/name.mp4); see dividend-income-2026/assets/GENERIC_FOOTAGE.md.",
+  "clip_cache: 9:16 clips cropped once and reused by every short (shorts.norm_clip). thumb_bg: the cached thumbnail background frame.",
+  "disclaimer: the English footer line on shorts, deep dives and English-text long forms."
+ ],
+ "footage": "dividend-income-2026/assets/videos",
+ "clip_cache": ".cache/dividend_build/clips",
+ "thumb_bg": ".cache/dividend_build/thumb_bg.png",
+ "disclaimer": "Not investment advice | Pre-tax | Past is not future"
+}

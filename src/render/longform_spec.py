@@ -18,7 +18,14 @@ Section entry:
   groups  [[sentence_index, [lines]], ...] to type the on-screen text here; otherwise it comes from the script's
           **On-screen text:** lines (longform_video.groups_from_script)
 A label written as "{key}" becomes labels[key][lang]; "{key:arg}" also fills the label's {} with arg.
-Speaker, tempo, text path and footer default to src/config/languages.json.
+Any other key of a section entry (e.g. "symbol") is passed through for the plugin.
+Speaker, tempo, text path and footer default to src/config/languages.json; a footer of "{disclaimer}" is the shared
+English line (src/config/defaults.json). Paths may use {stem}, {lang} (hi) and {name} (hindi). A stem may end in the
+code (_hi) or the long name (_hindi).
+
+Series plugin (optional, "plugin": path to a .py file in the series settings): a module with
+  panel_for(sec, meta) -> None | (frames_fn, delay)       for panels that are not bars/pairs (tables, custom charts)
+  overlays_for(sec, work, meta) -> [(png, x, y, fade_in, fade_out)]   extra images (e.g. a rank banner)
 
   .venv-tts/bin/python src/render/longform_spec.py SERIES_JSON STEM audio|video [--only k] [--force]
 """
@@ -30,8 +37,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = next(p for p in HERE.parents if (p / "src").is_dir())
 sys.path[:0] = [str(HERE), str(REPO / "src" / "voice")]
+import importlib.util  # noqa: E402
 import languages as LG  # noqa: E402
 import longform_video as LV  # noqa: E402
+from defaults import DISCLAIMER  # noqa: E402
 
 LABEL_RE = re.compile(r"^\{(\w+)(?::(.+))?\}$")
 
@@ -67,14 +76,26 @@ def video_sections(spec, lang):
     return [spec["blocks"][k] for k in order]
 
 
-def panel_for(delay):
+def load_plugin(path):
+    if not path:
+        return None
+    spec = importlib.util.spec_from_file_location(f"longform_plugin_{abs(hash(str(path)))}", REPO / path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def panel_for(delay, plugin=None):
     def fn(sec, meta=None):
-        """(frames_fn, delay): the chart appears later when the section opens with a chapter card."""
+        """(frames_fn, delay): bars/pairs are drawn here, anything else by the plugin. The chart appears later
+        when the section opens with a chapter card."""
         p = sec.get("panel")
-        if not p:
-            return None
-        frames = LV.bars_frames(p[1], p[2], p[3]) if p[0] == "bars" else LV.pairs_frames(p[1], p[2], p[3], p[4])
-        return frames, delay["with_card"] if sec.get("card") else delay["without_card"]
+        if p and p[0] in ("bars", "pairs"):
+            frames = LV.bars_frames(p[1], p[2], p[3]) if p[0] == "bars" else LV.pairs_frames(p[1], p[2], p[3], p[4])
+            return frames, delay["with_card"] if sec.get("card") else delay["without_card"]
+        if plugin is not None and hasattr(plugin, "panel_for"):
+            return plugin.panel_for(sec, meta)
+        return None
     return fn
 
 
@@ -83,11 +104,12 @@ def build(series_path, stem):
     cfg = load(series_path)
     s, labels = cfg["series"], cfg.get("labels", {})
     base, lang = stem.rsplit("_", 1)
+    lang = LG.code(lang)
     spec = load(REPO / s["videos"] / f"{base}.json")
     if lang not in spec.get("langs", LG.CODES):
         raise SystemExit(f"{base} has no {lang} version (langs: {spec['langs']})")
     ov = spec.get("overrides", {})
-    path = lambda key: REPO / ov.get(key, s[key]).format(stem=stem, lang=lang)  # noqa: E731
+    path = lambda key: REPO / ov.get(key, s[key]).format(stem=stem, lang=lang, name=LG.name(lang))  # noqa: E731
     script = path("script")
     secs = LV.read_sections(script)
     entries = video_sections(spec, lang)
@@ -98,15 +120,19 @@ def build(series_path, stem):
         card = e.get("card")
         card = (card, title) if isinstance(card, str) else tuple(card) if card else None
         groups = [tuple(g) for g in e["groups"]] if "groups" in e else from_script[k]
-        panel = panel_tuple(e["panel"], labels, lang) if e.get("panel") else None
-        sections.append(dict(title=title, card=card, clips=e["clips"], groups=groups, panel=panel))
+        p = e.get("panel")
+        panel = panel_tuple(p, labels, lang) if isinstance(p, dict) else tuple(p) if p else None
+        extra = {k: v for k, v in e.items() if k not in ("card", "clips", "groups", "panel", "title")}
+        sections.append(dict(title=e.get("title", title), card=card, clips=e["clips"], groups=groups, panel=panel, **extra))
+    plugin = load_plugin(s.get("plugin"))
+    footer = ov.get("footer", LG.footer(lang)).replace("{disclaimer}", DISCLAIMER)
     return LV.Series(
         name=ov.get("name", stem), script=script, sections=sections,
-        lang_dir=path("lang_dir"), work=path("work"), out_dir=path("out_dir"), final_name=f"{stem}.mp4",
+        lang_dir=path("lang_dir"), work=path("work"), out_dir=path("out_dir"), final_name=ov.get("final_name", f"{stem}.mp4"),
         voice_params=LG.voice_params(lang, ov.get("speaker")), text_lang=ov.get("text_lang", LG.text_lang(lang)),
         tempo=ov.get("tempo", LG.tempo(lang)), footage=path("footage"), dim=ov.get("dim", s["dim"]),
-        text_after_card=ov.get("text_after_card", s["text_after_card"]), footer=ov.get("footer", LG.footer(lang)),
-        panel_for=panel_for(s["panel_delay"]))
+        text_after_card=ov.get("text_after_card", s["text_after_card"]), footer=footer,
+        panel_for=panel_for(s["panel_delay"], plugin), overlays_for=getattr(plugin, "overlays_for", None))
 
 
 def main(series_path=None):

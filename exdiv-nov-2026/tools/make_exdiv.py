@@ -25,7 +25,7 @@ PROJECT = HERE.parent
 REPO = PROJECT.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "dividend-income-2026" / "tools"))
-import build_short as B  # noqa: E402
+import shorts as B  # noqa: E402  (src/render/shorts.py)
 from exdiv_scripts import CTA, FOLLOW, ORDER, ORDER_SIX, ORDER_TRUSTS, ORDER_WEEK2, SHORTS  # noqa: E402
 from make_short import END_LINES, END_SENTENCE, END_TAIL, item_sentences, line_time  # noqa: E402
 from timing import build_text  # noqa: E402
