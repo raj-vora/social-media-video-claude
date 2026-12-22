@@ -145,6 +145,7 @@ are not included, so the builders will not run out of the box. Write your own, f
 ## Market data sources
 
 - [Equibles](https://equibles.com): stock market data API
+- [Equibles paid plans](https://equibles.com/?ref=MI10) (affiliate link: I earn a commission if you subscribe)
 
 _Listed in exchange for free access to Equibles Plus._
 
