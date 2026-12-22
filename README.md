@@ -142,6 +142,12 @@ The reel-definition file and per-series script modules hold each series' content
 are not included, so the builders will not run out of the box. Write your own, following
 [`examples/sample_script.md`](examples/sample_script.md), to use the pipeline.
 
+## Market data sources
+
+- [Equibles](https://equibles.com): stock market data API
+
+_Listed in exchange for free access to Equibles Plus._
+
 ## Status and limitations
 
 - The Python parser and return maths are unit-tested. The pure CapCut helpers (timing,
