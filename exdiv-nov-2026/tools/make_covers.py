@@ -15,9 +15,9 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(REPO / "dividend-income-2026" / "tools")]
-import build_short as B  # noqa: E402
-import thumb_draw as T  # noqa: E402
+sys.path[:0] = [str(HERE), str(REPO / "src" / "render")]  # shared modules, see src/README.md
+import shorts as B  # noqa: E402
+import thumbnails as T  # noqa: E402
 from cover_copy import DIV  # noqa: E402
 from exdiv_scripts import SHORTS  # noqa: E402
 

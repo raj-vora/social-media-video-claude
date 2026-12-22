@@ -38,7 +38,7 @@ flowchart LR
     J[series JSON<br/>long-form specs, deep-dive stocks/topics] --> R
     S[scripts<br/>### sections, VO, on-screen text] --> W[voice/take_worker.py<br/>+ parler_worker.py]
     W --> C[(sentence cache)]
-    C --> R[render/<br/>longform_spec.py, deep_dive.py, shorts.py]
+    C --> R[render/<br/>longform_spec.py, deep_dive.py, shorts.py, teaser.py]
     P[series plugin<br/>custom panels] --> R
     R --> M[MP4<br/>16:9 long forms, 9:16 shorts]
 ```
@@ -53,6 +53,8 @@ flowchart LR
   custom chart adds a small plugin module instead of its own renderer.
 - **Shorts and deep dives.** `render/shorts.py` holds the 9:16 building blocks; `render/deep_dive.py` renders
   four-panel deep dives from a stocks or topics JSON.
+- **Teasers.** `render/teaser.py` cuts a vertical teaser out of a finished long form: it restacks the text and chart
+  areas for 9:16, reuses the original narration and ends on a "full video" card.
 
 ## Output paths
 
@@ -89,7 +91,7 @@ flowchart LR
 
 | Path | Contents |
 |---|---|
-| `src/` | The shared core: voice (TTS, take worker, timing, script parser), render (long forms, shorts, deep dives, thumbnails), market data, publishing, config |
+| `src/` | The shared core: voice (TTS, take worker, timing, script parser), render (long forms, shorts, deep dives, teasers, thumbnails), market data, publishing, config |
 | `invit-analysis-2026/` | Explainers on InvITs: return data, charts, voiceover, CapCut drafts, publishing helpers |
 | `dividend-income-2026/` | Short and long-form dividend-stock videos: data scripts, footage fetching, overlays, thumbnails |
 | `exdiv-nov-2026/` | Ex-dividend shorts and a long-form video: ex-date data, ASR check, thumbnails |
