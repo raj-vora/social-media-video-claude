@@ -24,11 +24,13 @@ def main():
     ap.add_argument("--lang", default="hi", help="hi, mr or gu")
     ap.add_argument("--thumb", help="custom 1280x720 JPG (set after upload)")
     ap.add_argument("--privacy", default="public")
+    ap.add_argument("--publish-at", help="RFC 3339 UTC time; uploads private and YouTube publishes it then")
     a = ap.parse_args()
     desc = open(a.desc_file, encoding="utf-8").read().strip()
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        PR.post_youtube(a.video, a.title, desc, a.privacy, False, lang=a.lang, thumbnail=a.thumb)
+        PR.post_youtube(a.video, a.title, desc, "private" if a.publish_at else a.privacy, False, lang=a.lang,
+                        publish_at=a.publish_at, thumbnail=a.thumb)
     out = buf.getvalue()
     print(out.strip())
     vid = re.search(r"shorts/([A-Za-z0-9_-]+)", out).group(1)  # post_youtube prints this form for any upload

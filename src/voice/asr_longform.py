@@ -24,7 +24,7 @@ REPO = next(p for p in HERE.parents if (p / "src").is_dir())
 sys.path[:0] = [str(HERE)]
 os.environ.setdefault("HF_HOME", str(REPO / ".cache" / "huggingface"))
 import script_format  # noqa: E402
-from longform_voice import SPEAKER_DEFAULT  # noqa: E402
+import languages  # noqa: E402  (speaker per language: src/config/languages.json)
 
 WHISPER_LANG = {"hi": ["hi"], "mr": ["hi"], "gu": ["hi"], "en": ["en"]}
 CHARS_PER_SEC = {"hi": 14.9, "mr": 14.9, "gu": 12.3, "en": 16.0}  # speech only, measured on earlier takes
@@ -46,7 +46,7 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     text_lang = a.text_lang or ("en" if a.lang == "en" else "hindi")
-    speaker = a.speaker or SPEAKER_DEFAULT[a.lang]
+    speaker = a.speaker or languages.speaker(a.lang)
 
     import numpy as np
     import soundfile as sf

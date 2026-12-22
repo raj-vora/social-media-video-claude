@@ -24,6 +24,7 @@ re-included in `.gitignore`, so add a negation line when you create a new one.
 | `render/longform_spec.py` | Builds a `Series` from JSON: a series settings file + one spec per video, plus an optional series plugin for custom panels. | gold, dividend top-10 and ex-dividend long forms |
 | `render/shorts.py` | 9:16 building blocks: cropped footage clips, on-screen text, banner and footer strips, one rendered segment. | ex-dividend and dividend shorts, deep dives, covers |
 | `render/deep_dive.py` | 9:16 deep dives from JSON: a stocks config (fixed panels, reordered per variant) or a topics config (panel specs). | dividend and gold deep dives |
+| `render/teaser.py` | 9:16 teasers cut from a finished long form (its own voice, text plate and charts restacked), ending on a "full video" card. JSON spec per teaser; optional burned-in captions need `filmcraft-cli`. | long-form teasers |
 | `render/longform_queue.sh` | Voice, Whisper-check and render several long-form stems in a row. | gold long forms |
 | `render/common.py` | Fonts (Latin + Devanagari/Gujarati runs), colours, `run`, `duration`, text wrapping, chart frames. | every renderer |
 | `render/thumbnails.py` | Thumbnail and cover drawing helpers. | series thumbnail scripts |
@@ -58,5 +59,3 @@ sys.path[:0] = [str(REPO / "src" / "voice"), str(REPO / "src" / "render")]
   A/B hook build on top of `render/shorts.py`.
 - `invit-analysis-2026/voiceover/generate_voiceovers.py`, `ab_voice.py`, `mention_times.py`: the InvIT reel and
   A/B pipeline (Windows, CapCut). Nothing shared imports them any more.
-
-Testing is listed in `TODO.md`.

@@ -21,6 +21,8 @@ Secrets (never printed): `meta.json` (Facebook/Instagram token and ids), `youtub
 | `post_fb_reel.py VIDEO --caption TEXT [--cover JPG] [--dry-run]` | Facebook Page reel upload. |
 | `post_reel.py VIDEO [--only instagram|youtube] [--title] [--caption] [--dry-run]` | Instagram trial reel and YouTube Short. Title, caption and tags default to the account's. |
 | `yt_schedule.py KEY ... [--dry-run]` | Uploads a reel to YouTube as private with `publishAt` = its cron slot. |
+| `upload_longform.py VIDEO ... [--publish-at UTC]` | Uploads a 16:9 long form to YouTube with its title, description and thumbnail, now or scheduled. |
+| `ig_find.py SINCE CAPTION_FILE` | Checks the Instagram feed for a reel after a failed attempt, so `scheduled_post.sh` never posts it twice. |
 | `host_video.py FILE` | Puts a file on the public video server and prints its URL (`VIDS_BASE_URL` in `.env`). |
 | `serve_videos.py` | The public video server (`@reboot` cron). |
 

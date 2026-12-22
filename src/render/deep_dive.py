@@ -198,10 +198,11 @@ def draw_spec(d, spec, lang):
                   (px0 + 40, py0 + 400, px0 + 500, py0 + 700), (px1 - 500, py0 + 400, px1 - 40, py0 + 700)][:n])
         for box, it in zip(boxes, items):
             tile(d, box, tr(it[0], lang), tr(it[1], lang), tr(it[2], lang) if len(it) > 2 else None)
-    elif kind == "hbars":  # [label, value, value_text]
+    elif kind == "hbars":  # [label, value, value_text, optional [r, g, b]]
         top = max(it[1] for it in items) * 1.12 or 1
         cols = [B.ACCENT, (90, 160, 255), (150, 150, 160), B.GREEN]
-        hbars(d, [(tr(it[0], lang), it[1], tr(it[2], lang), cols[i % 4]) for i, it in enumerate(items)],
+        hbars(d, [(tr(it[0], lang), it[1], tr(it[2], lang), tuple(it[3]) if len(it) > 3 else cols[i % 4])  # optional [r, g, b]
+                   for i, it in enumerate(items)],
               (px0 + 50, py0 + 110, px1 - 50, py1 - 60), maxv=top)
     elif kind == "vbars":  # [label, value, value_text]
         bars_v(d, [(tr(it[0], lang), it[1], tr(it[2], lang)) for it in items], (px0 + 60, py0 + 110, px1 - 60, py1 - 40),
