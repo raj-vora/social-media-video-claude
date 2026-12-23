@@ -15,7 +15,10 @@ for each series are not included, so the pipeline needs your own content (see
 
 ```mermaid
 flowchart LR
-    D[Market data<br/>Yahoo Finance] --> R[Return maths<br/>yearly_returns.py]
+    Q[Equibles<br/>company prices, payouts] --> D[Market data<br/>src/marketdata]
+    N[NSE<br/>gold ETFs, payout checks] --> D
+    Y[Yahoo Finance<br/>InvITs, indices, older history] --> D
+    D --> R[Return maths<br/>analyse.py, yearly_returns.py]
     S[Reel script<br/>### timed sections] --> P[script_format.py<br/>parser]
     P --> V[Voiceover<br/>Indic Parler-TTS]
     R --> C[PowerPoint charts<br/>VBA over COM]
@@ -132,6 +135,7 @@ The full pipeline runs on Windows, because it drives PowerPoint. The scene rende
   | `CAPCUT_FONT` | `render_preview.py` | path to CapCut's `en.ttf` |
   | `FFPROBE` | probe scripts (optional) | path to `ffprobe` if it is not on `PATH` |
   | `CAPCUT_DEVICE_ID`, `CAPCUT_DISK_ID`, `CAPCUT_MAC_ID` | draft builder (optional) | fixed values for reproducible drafts |
+  | `EQUIBLES_API_KEY` | `src/marketdata/equibles.py` (also read from `.env`) | your Equibles key |
   | `PIXABAY_API_KEY` | `fetch_footage.py` (optional) | your Pixabay key |
   | `VIDS_BASE_URL` | `src/publish/host_video.py` (optional) | HTTPS base of your own video host |
 
@@ -146,6 +150,13 @@ are not included, so the builders will not run out of the box. Write your own, f
 
 - [Equibles](https://equibles.com): stock market data API
 - [Equibles paid plans](https://equibles.com/?ref=MI10) (affiliate link: I earn a commission if you subscribe)
+
+`src/marketdata/` reads three sources and returns them all in the same JSON shape:
+
+- `equibles.py`: listed Indian companies. Each payout is compared with the exchange's own list.
+- `nse.py`: gold ETFs and sovereign gold bonds, from NSE's public MCP server. NSE's terms allow informational,
+  non-commercial use.
+- `marketdata.py`: Yahoo Finance, for InvIT payouts, indices, gold, currencies and older history.
 
 ## Status and limitations
 

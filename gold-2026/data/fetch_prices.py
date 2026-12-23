@@ -1,5 +1,6 @@
 """Pull daily closes since 2008 for international gold, USD/INR, the larger NSE gold ETFs
-and the Nifty from Yahoo Finance's public chart API, and cache the raw JSON.
+and the Nifty, and cache the JSON. The gold ETFs' last 5 years come from NSE (src/marketdata/nse.py)
+and their older closes from Yahoo; gold, USD/INR and the Nifty come from Yahoo Finance's chart API.
 
 Usage: python gold-2026/data/fetch_prices.py [--refresh]
 Raw responses go to .cache/yahoo/<ticker>.json (gitignored); analyse.py reads them.
@@ -15,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT / "src" / "marketdata") not in sys.path:
     sys.path.insert(0, str(ROOT / "src" / "marketdata"))
 import marketdata as MD  # shared Yahoo fetcher with retries (src/marketdata/marketdata.py)
+import nse  # NSE first, Yahoo for the rest, in Yahoo's JSON shape (src/marketdata/nse.py)
 CACHE = ROOT / ".cache" / "yahoo"
 START = dt.datetime(2008, 1, 1, tzinfo=dt.timezone.utc)
 TICKERS = [
@@ -30,6 +32,8 @@ TICKERS = [
 
 
 def fetch(ticker):
+    if ticker.endswith(".NS"):
+        return nse.chart_json(ticker, START, fill="always")
     return MD.chart_json(ticker, START, events="div|split")
 
 

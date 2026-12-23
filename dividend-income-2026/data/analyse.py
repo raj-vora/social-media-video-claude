@@ -1,5 +1,5 @@
-"""Dividend metrics for every stock in universe.json, from the Yahoo JSON that
-fetch_dividends.py caches in .cache/yahoo/.
+"""Dividend metrics for every stock in universe.json, from the JSON that
+fetch_dividends.py caches in .cache/equibles/.
 
 Indian companies declare dividends per fiscal year (April-March), and interims slip
 across calendar years, so annual sums here are by fiscal year of the ex-date:
@@ -7,7 +7,7 @@ FY2026 = 1 Apr 2025 - 31 Mar 2026.
 
 Per stock:
     price, ttm_div, ttm_yield     latest close; dividends with ex-date in the last 365 days
-    fy_divs                       per-share dividends by fiscal year (split-adjusted by Yahoo)
+    fy_divs                       per-share dividends by fiscal year (split-adjusted)
     paid_years                    of the 10 full fiscal years FY2017-FY2026, how many paid anything
     cuts                          full fiscal years whose dividend fell below 70% of the year before
     div_cagr_10y                  3-yr average FY2024-26 vs FY2015-17, annualised over 9 years
@@ -24,7 +24,7 @@ import sys
 from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-CACHE = ROOT / ".cache" / "yahoo"
+CACHE = ROOT / ".cache" / "equibles"
 HERE = pathlib.Path(__file__).parent
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 BASE_DATE = dt.date(2016, 10, 17)

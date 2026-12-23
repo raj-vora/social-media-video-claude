@@ -29,7 +29,9 @@ re-included in `.gitignore`, so add a negation line when you create a new one.
 | `render/common.py` | Fonts (Latin + Devanagari/Gujarati runs), colours, `run`, `duration`, text wrapping, chart frames. | every renderer |
 | `render/thumbnails.py` | Thumbnail and cover drawing helpers. | series thumbnail scripts |
 | `render/numfmt.py` | Indian digit grouping (`indian(106725)` → `1,06,725`), `trim()`. Standard library only. | captions |
-| `marketdata/marketdata.py` | Yahoo Finance chart API: retries on rate limits (429, 5xx), a polite gap between calls, raw-JSON caching. | the four data fetchers |
+| `marketdata/marketdata.py` | Yahoo Finance chart API: retries on rate limits (429, 5xx), a polite gap between calls, raw-JSON caching. | `nse.py` and the Yahoo-only fetchers |
+| `marketdata/equibles.py` | Equibles REST API for listed Indian companies, in Yahoo's JSON shape. Payouts are compared with NSE's (NSE wins for the last 5 years); what it lacks goes to `nse.py`. Needs `EQUIBLES_API_KEY`. | dividend `fetch_dividends.py` |
+| `marketdata/nse.py` | NSE's official MCP server, returned in Yahoo's JSON shape: 5 years of closes (split-adjusted here) and payouts. Skips the bond rows NSE returns for PFC, REC, NTPC... before May 2024, and takes older days, demerged stocks and trust payouts from Yahoo, saying so. | `equibles.py`, gold `fetch_prices.py` |
 | `publish/` | Posting to Facebook, Instagram and YouTube; accounts in `accounts.json` (see `publish/README.md`). Cron runs these by path. | cron, posting |
 
 ## How a series tool finds src
